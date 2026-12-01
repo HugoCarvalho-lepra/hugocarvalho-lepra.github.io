@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15171c">
+<title>Mesa Virtual</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ INÍCIO: campanhas ============ -->
+<main id="home" class="screen">
+  <header class="home-head">
+    <h1>Mesa Virtual</h1>
+    <p>Suas campanhas ficam salvas neste navegador. Para jogar com amigos, abra a sala dentro da campanha.</p>
+  </header>
+  <section class="card">
+    <h2>Suas campanhas</h2>
+    <div id="campList" class="list"></div>
+    <div class="row">
+      <input id="newCampName" placeholder="Nome da nova campanha" maxlength="60">
+      <button id="btnNewCamp" class="primary">Criar</button>
+    </div>
+    <label class="linkish">Importar campanha (.json)<input id="impFile" type="file" accept=".json" hidden></label>
+  </section>
+  <section class="card">
+    <h2>Entrar na mesa de um mestre</h2>
+    <div class="grid3">
+      <input id="joinCode" placeholder="Código da sala" maxlength="8" autocapitalize="characters">
+      <input id="joinKey" placeholder="Chave de acesso" maxlength="12" autocapitalize="characters">
+      <input id="joinName" placeholder="Seu nome" maxlength="24">
+    </div>
+    <button id="btnJoin" class="primary">Entrar</button>
+  </section>
+</main>
+
+<!-- ============ APP ============ -->
+<div id="app" class="screen" hidden>
+  <header class="topbar">
+    <button id="btnHome" class="ghost" title="Voltar às campanhas">&larr;</button>
+    <strong id="campTitle">Campanha</strong>
+    <nav class="tabs">
+      <button class="tab on" data-tab="mesa">Mesa</button>
+      <button class="tab" data-tab="lobby">Lobby</button>
+      <button class="tab" data-tab="sheet">Ficha</button>
+    </nav>
+    <span id="netChip" class="chip">offline</span>
+  </header>
+
+  <!-- ---------- MESA ---------- -->
+  <section id="pane-mesa" class="pane on">
+    <div id="toolbar" class="toolbar">
+      <button data-tool="select" class="on">Mover</button>
+      <button data-tool="line">Régua</button>
+      <button data-tool="circle">Círculo</button>
+      <button data-tool="cone">Cone</button>
+      <button data-tool="square">Quadrado</button>
+      <button data-tool="rect">Retângulo</button>
+      <button data-tool="pen">Desenhar</button>
+      <input id="penColor" type="color" value="#e0a458" title="Cor do traço e da régua">
+      <button id="btnClearDraw" class="host-only">Limpar traços</button>
+      <button id="btnFit">Centralizar</button>
+      <button id="sideToggle" class="primary">Painel</button>
+    </div>
+    <div class="stage-wrap">
+      <canvas id="stage"></canvas>
+      <div id="measure" class="measure" hidden></div>
+      <aside id="side" class="side">
+        <div class="subtabs">
+          <button data-side="maps" class="on">Mapas</button>
+          <button data-side="tokens">Tokens</button>
+          <button data-side="music">Música</button>
+        </div>
+
+        <div class="sp on" id="sp-maps">
+          <div class="host-only">
+            <label class="btn">Adicionar mapa (imagem)<input id="mapFile" type="file" accept="image/*" hidden></label>
+          </div>
+          <div id="mapList" class="list"></div>
+          <h3>Grade do mapa atual</h3>
+          <label>Tamanho da casa (px)<input id="gridSize" type="number" min="16" max="400" value="70" class="host-only-in"></label>
+          <label>Valor de cada casa<input id="gridUnit" value="1,5 m" maxlength="12" class="host-only-in"></label>
+          <label class="check"><input id="gridShow" type="checkbox" checked> Mostrar grade</label>
+          <label class="check"><input id="snap" type="checkbox" checked> Prender à grade</label>
+        </div>
+
+        <div class="sp" id="sp-tokens">
+          <h3>Novo token</h3>
+          <input id="tkName" placeholder="Nome" maxlength="24">
+          <div class="row">
+            <input id="tkColor" type="color" value="#5aa9e6">
+            <select id="tkSize">
+              <option value="1">1 casa</option><option value="2">2 casas</option>
+              <option value="3">3 casas</option><option value="4">4 casas</option>
+            </select>
+            <label class="btn">Imagem<input id="tkImg" type="file" accept="image/*" hidden></label>
+          </div>
+          <button id="btnAddToken" class="primary">Colocar na mesa</button>
+          <div id="tkEdit" class="card inner" hidden></div>
+          <h3>Neste mapa</h3>
+          <div id="tokenList" class="list"></div>
+        </div>
+
+        <div class="sp" id="sp-music">
+          <p class="muted">Cole um link do YouTube (vídeo ou playlist). O mestre controla; cada jogador ajusta o próprio volume.</p>
+          <div class="row host-only">
+            <input id="ytUrl" placeholder="https://youtube.com/watch?v=...">
+            <button id="btnYtLoad" class="primary">Carregar</button>
+          </div>
+          <div class="row host-only">
+            <button id="btnYtPlay">Tocar</button>
+            <button id="btnYtPause">Pausar</button>
+          </div>
+          <label>Volume<input id="ytVol" type="range" min="0" max="100" value="60"></label>
+          <div id="ytWrap" class="ytwrap"><div id="ytBox"></div></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ---------- LOBBY ---------- -->
+  <section id="pane-lobby" class="pane">
+    <div class="cols">
+      <div class="card">
+        <h2>Sala</h2>
+        <div id="hostBox"></div>
+        <h3>Na mesa</h3>
+        <div id="peerList" class="list"></div>
+        <h3>Chamada de voz</h3>
+        <div class="row">
+          <button id="btnVoice" class="primary">Entrar na chamada</button>
+          <button id="btnMute" disabled>Silenciar mic</button>
+        </div>
+        <div id="audioBox"></div>
+        <p class="muted">A voz vai direto entre os participantes. Em algumas redes (4G de operadora, wi-fi corporativo) a conexão pode falhar.</p>
+      </div>
+      <div class="card chat">
+        <h2>Chat e dados</h2>
+        <div id="chatLog" class="chatlog"></div>
+        <div class="row dice">
+          <button data-d="1d4">d4</button><button data-d="1d6">d6</button>
+          <button data-d="1d8">d8</button><button data-d="1d10">d10</button>
+          <button data-d="1d12">d12</button><button data-d="1d20">d20</button>
+          <button data-d="1d100">d100</button>
+        </div>
+        <div class="row">
+          <input id="chatInput" placeholder="Mensagem ou rolagem (ex: 2d6+3)" maxlength="300">
+          <button id="btnSend" class="primary">Enviar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- FICHA ---------- -->
+  <section id="pane-sheet" class="pane">
+    <div class="toolbar">
+      <select id="sheetSel"></select>
+      <button id="btnNewSheet" class="primary">Nova ficha</button>
+      <button id="btnEditText">Editar como texto</button>
+      <button id="btnDelSheet">Excluir</button>
+    </div>
+    <div id="sheetText" class="card" hidden>
+      <p class="muted">Cole o texto da ficha. Linhas "Chave: valor" viram campos; "PV: 24/30" vira barra; títulos terminados em ":" viram listas.</p>
+      <textarea id="sheetArea" rows="14" spellcheck="false"></textarea>
+      <div class="row"><button id="btnParse" class="primary">Converter</button><button id="btnExample">Inserir modelo de exemplo</button><button id="btnCancelText">Cancelar</button></div>
+    </div>
+    <div id="sheetView"></div>
+  </section>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="app.js"></script>
+<script src="tabletop.js"></script>
+<script src="lobby.js"></script>
+<script src="sheet.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>
